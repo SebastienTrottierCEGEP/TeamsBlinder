@@ -138,6 +138,16 @@ class TestDeanonymize(unittest.TestCase):
         self.assertNotIn("etudiant04", content)
         self.assertNotIn("XXXXXXX", content)
 
+    def test_process_file_raises_when_no_alias_is_found(self):
+        input_file = os.path.join(self.temp_dir, "sans_alias.txt")
+        with open(input_file, "w", encoding="utf-8") as f:
+            f.write("Aucun alias dans ce fichier.\n")
+
+        with self.assertRaisesRegex(ValueError, "Aucun alias"):
+            process_file(input_file, mapping_file=self.mapping_file)
+
+        self.assertFalse(os.path.exists(os.path.join(self.temp_dir, "sans_alias_out.txt")))
+
 
 if __name__ == "__main__":
     unittest.main()

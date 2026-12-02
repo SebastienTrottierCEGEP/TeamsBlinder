@@ -100,7 +100,9 @@ def deanonymize_text(
     """
     stats = {"aliases_replaced": 0, "das_replaced": 0}
     if not text:
-        return text, stats
+        raise ValueError(
+            "Aucun alias du fichier de mapping n'a été trouvé dans le fichier à traiter."
+        )
 
     # Trier les alias par longueur décroissante (ex: etudiant10 avant etudiant1)
     sorted_aliases = sorted(mappings.keys(), key=len, reverse=True)
@@ -169,6 +171,11 @@ def deanonymize_text(
         out_lines.append(line)
 
     result_text = "".join(out_lines)
+
+    if stats["aliases_replaced"] == 0:
+        raise ValueError(
+            "Aucun alias du fichier de mapping n'a été trouvé dans le fichier à traiter."
+        )
 
     # 4. Sécurité pour tout XXXXXXX restant si le fichier n'appartient qu'à un seul étudiant
     if single_alias and "XXXXXXX" in result_text:
@@ -278,16 +285,18 @@ def main():
     args = parser.parse_args()
 
     try:
+        actual_mapping_path = find_mapping_file(args.mapping)
         out_path, stats = process_file(
             input_file=args.file,
             output_file=args.output,
-            mapping_file=args.mapping,
+            mapping_file=actual_mapping_path,
             append_da=args.append_da,
         )
         print("=" * 60)
         print("        TEAMSBLINDER - DÉ-ANONYMISATION DE FICHIER          ")
         print("=" * 60)
         print(f"[*] Fichier source  : {args.file}")
+        print(f"[*] Mapping utilisé : {actual_mapping_path}")
         print(f"[*] Fichier généré  : {out_path}")
         print(f"[*] Alias remplacés : {stats['aliases_replaced']}")
         print(f"[*] DA restaurés    : {stats['das_replaced']}")

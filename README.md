@@ -71,6 +71,9 @@ mapping_file=./SampleDir_Anonymise/mapping_central.csv
 
 ## 🚀 Utilisation sous WSL
 
+Mettre les remises étudiantes sous Examens/NomExamen/Submissions
+Mettre à jour le fichier `config.properties` avec les chemins corrects. 
+
 ### 1. Lancer l'anonymisation
 
 ```bash
