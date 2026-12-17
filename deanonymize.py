@@ -92,10 +92,12 @@ def deanonymize_text(
     text: str,
     mappings: Dict[str, Dict[str, str]],
     append_da_to_name: bool = False,
+    use_da_as_name: bool = False,
 ) -> Tuple[str, Dict[str, int]]:
     """
     Remplace les alias et XXXXXXX dans le contenu textuel :
     - etudiantXX -> student_name (ou student_name (da) si append_da_to_name=True)
+    - etudiantXX -> da si use_da_as_name=True
     - XXXXXXX -> da correspondant (sur la même ligne ou sur des lignes adjacentes/proches)
     """
     stats = {"aliases_replaced": 0, "das_replaced": 0}
@@ -161,7 +163,11 @@ def deanonymize_text(
         for alias_low in sorted_aliases:
             pattern = re.compile(rf"\b{re.escape(alias_low)}\b", re.IGNORECASE)
             info = mappings[alias_low]
-            rep = info["student_name"]
+            rep = info["da"] if use_da_as_name else info["student_name"]
+            if use_da_as_name and not rep:
+                raise ValueError(
+                    f"Aucun DA n'est défini pour l'alias '{info['alias']}' dans le fichier de mapping."
+                )
             if append_da_to_name and info["da"]:
                 rep = f"{rep} ({info['da']})"
 
@@ -192,6 +198,7 @@ def deanonymize_docx(
     output_path: str,
     mappings: Dict[str, Dict[str, str]],
     append_da_to_name: bool = False,
+    use_da_as_name: bool = False,
 ) -> Dict[str, int]:
     """Dé-anonymise un document Word (.docx)."""
     temp_dir = docx_path + "_unpacked_tmp"
@@ -205,7 +212,9 @@ def deanonymize_docx(
             with open(doc_xml_path, "r", encoding="utf-8") as f:
                 content = f.read()
 
-            new_content, stats = deanonymize_text(content, mappings, append_da_to_name)
+            new_content, stats = deanonymize_text(
+                content, mappings, append_da_to_name, use_da_as_name
+            )
             with open(doc_xml_path, "w", encoding="utf-8") as f:
                 f.write(new_content)
 
@@ -230,6 +239,7 @@ def process_file(
     output_file: Optional[str] = None,
     mapping_file: Optional[str] = None,
     append_da: bool = False,
+    use_da_as_name: bool = False,
 ) -> Tuple[str, Dict[str, int]]:
     """Traite le fichier d'entrée et écrit le fichier de sortie dé-anonymisé."""
     if not os.path.isfile(input_file):
@@ -244,7 +254,13 @@ def process_file(
 
     _, ext = os.path.splitext(input_file.lower())
     if ext == ".docx":
-        stats = deanonymize_docx(input_file, out_path, mappings, append_da_to_name=append_da)
+        stats = deanonymize_docx(
+            input_file,
+            out_path,
+            mappings,
+            append_da_to_name=append_da,
+            use_da_as_name=use_da_as_name,
+        )
     else:
         # Fichiers texte, code, csv, markdown, yaml, json, etc.
         content = None
@@ -261,7 +277,12 @@ def process_file(
         if content is None:
             raise ValueError(f"Impossible de lire le fichier '{input_file}' avec les encodages usuels.")
 
-        new_content, stats = deanonymize_text(content, mappings, append_da_to_name=append_da)
+        new_content, stats = deanonymize_text(
+            content,
+            mappings,
+            append_da_to_name=append_da,
+            use_da_as_name=use_da_as_name,
+        )
 
         with open(out_path, "w", encoding=used_encoding) as f:
             f.write(new_content)
@@ -276,10 +297,16 @@ def main():
     parser.add_argument("file", help="Chemin du fichier à dé-anonymiser")
     parser.add_argument("-o", "--output", help="Chemin du fichier de sortie (par défaut: <nom>_out.<ext>)")
     parser.add_argument("-m", "--mapping", help="Chemin vers mapping_central.csv (détecté automatiquement par défaut)")
-    parser.add_argument(
+    name_options = parser.add_mutually_exclusive_group()
+    name_options.add_argument(
         "--append-da",
         action="store_true",
         help="Ajoute le DA entre parenthèses après le nom (ex: Nom Étudiant (1234567)) même sans XXXXXXX",
+    )
+    name_options.add_argument(
+        "--da-as-name",
+        action="store_true",
+        help="Remplace le nom de l'étudiant par son DA",
     )
 
     args = parser.parse_args()
@@ -291,6 +318,7 @@ def main():
             output_file=args.output,
             mapping_file=actual_mapping_path,
             append_da=args.append_da,
+            use_da_as_name=args.da_as_name,
         )
         print("=" * 60)
         print("        TEAMSBLINDER - DÉ-ANONYMISATION DE FICHIER          ")

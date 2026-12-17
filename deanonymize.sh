@@ -11,7 +11,7 @@ fi
 
 # 2. Vérification des arguments
 if [ "$#" -lt 1 ]; then
-    echo "Usage: $0 <fichier_a_deanonymiser> [-o <fichier_sortie>] [-m <mapping_central.csv>] [--append-da]"
+    echo "Usage: $0 <fichier_a_deanonymiser> [-o <fichier_sortie>] [-m <mapping_central.csv>] [--append-da | --da-as-name]"
     echo ""
     echo "Exemple :"
     echo "  $0 notes_examen.csv"

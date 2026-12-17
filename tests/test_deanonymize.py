@@ -120,6 +120,28 @@ class TestDeanonymize(unittest.TestCase):
         res, stats = deanonymize_text(sample, self.mappings, append_da_to_name=True)
         self.assertEqual(res, "Note finale pour Ard Gre Hty (2032212) : 100%")
 
+    def test_da_as_name_option(self):
+        sample = "Note finale pour etudiant01 : 100%"
+        res, stats = deanonymize_text(sample, self.mappings, use_da_as_name=True)
+        self.assertEqual(res, "Note finale pour 2032212 : 100%")
+
+    def test_da_as_name_requires_da(self):
+        sample = "Note finale pour etudiant01 : 100%"
+        mappings = {**self.mappings, "etudiant01": {**self.mappings["etudiant01"], "da": ""}}
+        with self.assertRaisesRegex(ValueError, "Aucun DA n'est défini"):
+            deanonymize_text(sample, mappings, use_da_as_name=True)
+
+    def test_process_file_with_da_as_name(self):
+        input_file = os.path.join(self.temp_dir, "grades.txt")
+        with open(input_file, "w", encoding="utf-8") as f:
+            f.write("Étudiant: etudiant01\n")
+
+        out_path, _ = process_file(
+            input_file, mapping_file=self.mapping_file, use_da_as_name=True
+        )
+        with open(out_path, "r", encoding="utf-8-sig") as f:
+            self.assertEqual(f.read(), "Étudiant: 2032212\n")
+
     def test_process_file_end_to_end(self):
         input_file = os.path.join(self.temp_dir, "evaluation.txt")
         with open(input_file, "w", encoding="utf-8") as f:

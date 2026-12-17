@@ -100,6 +100,7 @@ Options disponibles :
 - `-o <fichier_sortie>` : Spécifier un chemin de sortie personnalisé.
 - `-m <mapping.csv>` : Spécifier un fichier de mapping alternatif.
 - `--append-da` : Ajoute systématiquement le DA entre parenthèses après le nom (`Nom (DA)`).
+- `--da-as-name` : Remplace le nom de l'étudiant par son DA. Incompatible avec `--append-da`.
 
 ### 3. Lancer les tests unitaires
 
