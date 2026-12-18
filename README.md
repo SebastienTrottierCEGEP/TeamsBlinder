@@ -23,6 +23,7 @@ Il s'appuie sur une approche hybride robuste combinant des règles déterministe
 
 - **`anonymize_exams.py`** : Point d'entrée principal pour lancer l'anonymisation.
 - **`run_anonymizer.sh`** : Script bash pour lancer l'anonymisation dans WSL.
+- **`deanonymize.sh`** : Script bash pour dé-anonymiser un fichier dans WSL.
 - **`anonymizer/`** :
   - `config.py` : Chargement et validation de `config.properties`.
   - `identity.py` : Extraction de nom/DA et gestion du fichier central `mapping_central.csv`.
